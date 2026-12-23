@@ -86,3 +86,21 @@ func (e *PdfEp) OcrToPdf(ctx context.Context, req PdfOcrToPdfRequest, opts *Requ
 	}
 	return &out, nil
 }
+
+// ToDocument converts a PDF to a structured document (text, layout, tables; OCR for images and
+// scans). Export it with Document.ToMarkdown, ToText or ToDocling.
+// At most 600 pages. More than 20 pages run one request at a time and can wait for others to
+// finish: allow for well over 15 minutes.
+// The document can contain text that is not visible in the source (white, tiny or clipped).
+// Treat it as untrusted input, especially when you pass it to an LLM.
+// Pages must be upright, otherwise the reading order can be wrong, without a warning. If the
+// orientation is unknown, call Pdf.Orientation first and convert the RotatedPdfHandle it returns.
+//
+// Experimental: may change in any release.
+func (e *PdfEp) ToDocument(ctx context.Context, req PdfToDocumentRequest, opts *RequestOptions) (*PdfToDocumentResponse, error) {
+	var out PdfToDocumentResponse
+	if err := e.postPoll(ctx, "/pdf/to/document", req, "/pdf/to/document/%s", &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

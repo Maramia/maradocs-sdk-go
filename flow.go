@@ -27,9 +27,14 @@ func requestOptsFromMs(timeout *int) *RequestOptions {
 // OcrImgOptions configures the OCR image flow.
 type OcrImgOptions struct {
 	ExtractDocument *bool
-	OnProgress      func(float64)
-	PDFOptions      *ImgToPdfOptions
-	Timeout         *int
+	// Orient uprights images before PDF conversion. Document crops are corrected from
+	// their text. Images without a crop (no document found, or ExtractDocument false)
+	// are corrected from their text if they are documents, otherwise from scene
+	// content, in 90° steps. nil means true.
+	Orient     *bool
+	OnProgress func(float64)
+	PDFOptions *ImgToPdfOptions
+	Timeout    *int
 }
 
 // OcrPdfOptions configures the OCR PDF flow.
@@ -44,6 +49,13 @@ func extractDocuments(opt OcrImgOptions) bool {
 		return true
 	}
 	return *opt.ExtractDocument
+}
+
+func orientImages(opt OcrImgOptions) bool {
+	if opt.Orient == nil {
+		return true
+	}
+	return *opt.Orient
 }
 
 // OcrImg uploads an image and returns a searchable optimized PDF handle.
@@ -85,17 +97,29 @@ func (f *Flow) OcrImgHandle(ctx context.Context, imgHandle ImgHandle, opt OcrImg
 	}
 	if len(imgHandles) > 0 {
 		for i := range imgHandles {
-			oriented, err := f.img.Orientation(ctx, ImgOrientationRequest{ImgHandle: imgHandles[i]}, ro)
-			if err != nil {
-				return PdfHandle{}, err
+			if orientImages(opt) {
+				docType := ImgDocTypeDocument
+				oriented, err := f.img.Orientation(ctx, ImgOrientationRequest{ImgHandle: imgHandles[i], DocType: &docType}, ro)
+				if err != nil {
+					return PdfHandle{}, err
+				}
+				imgHandles[i] = oriented.RotatedImgHandle
 			}
-			imgHandles[i] = oriented.RotatedImgHandle
 			enhanced, err := f.img.ImproveContrast(ctx, ImgImproveContrastRequest{ImgHandle: imgHandles[i]}, ro)
 			if err != nil {
 				return PdfHandle{}, err
 			}
 			imgHandles[i] = enhanced.ImgHandle
 		}
+	} else if orientImages(opt) {
+		oriented, err := f.img.Orientation(ctx, ImgOrientationRequest{ImgHandle: imgHandle}, ro)
+		if err != nil {
+			return PdfHandle{}, err
+		}
+		if oriented.Orientation != 0 {
+			imgHandle = oriented.RotatedImgHandle
+		}
+		imgHandles = []ImgHandle{imgHandle}
 	} else {
 		imgHandles = []ImgHandle{imgHandle}
 	}
@@ -115,11 +139,8 @@ func (f *Flow) OcrImgHandle(ctx context.Context, imgHandle ImgHandle, opt OcrImg
 	if err != nil {
 		return PdfHandle{}, err
 	}
-	ocr, err := f.pdf.OcrToPdf(ctx, PdfOcrToPdfRequest{PdfHandle: combined.PdfHandle}, ro)
-	if err != nil {
-		return PdfHandle{}, err
-	}
-	optimized, err := f.pdf.Optimize(ctx, PdfOptimizeRequest{PdfHandle: ocr.PdfHandle}, ro)
+	// Each image is already a searchable PDF; a second OCR would duplicate the text layer.
+	optimized, err := f.pdf.Optimize(ctx, PdfOptimizeRequest{PdfHandle: combined.PdfHandle}, ro)
 	if err != nil {
 		return PdfHandle{}, err
 	}

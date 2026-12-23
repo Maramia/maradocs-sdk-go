@@ -92,3 +92,29 @@ func (e *EmailEp) ToPdf(ctx context.Context, req EmailToPdfRequest, opts *Reques
 	}
 	return &out, nil
 }
+
+// ToDocument converts an email (headers and body) to a structured document. PDF, image and email
+// attachments become documents of their own (Attachments), attached emails up to depth 3.
+// Export the documents with Document.ToMarkdown, ToText or ToDocling.
+// At most 600 pages. More than 20 pages run one request at a time and can wait for others to
+// finish: allow for well over 15 minutes.
+// Attachments that could not be read are counted in NotConverted and refunded.
+// The document can contain text that is not visible in the source (white, tiny or clipped).
+// Treat it as untrusted input, especially when you pass it to an LLM.
+// Attached pages and images must be upright, otherwise their reading order can be wrong, without a
+// warning. If the orientation is unknown, set Attachments to false and convert them separately,
+// after Pdf.Orientation or Img.Orientation.
+//
+// Experimental: may change in any release.
+func (e *EmailEp) ToDocument(ctx context.Context, req EmailToDocumentRequest, opts *RequestOptions) (*EmailToDocumentResponse, error) {
+	var out EmailToDocumentResponse
+	to := optTimeoutMs(opts)
+	var task TaskCreatedResponse
+	if err := e.t.postJSON(ctx, "/email/to/document", req, &task, to); err != nil {
+		return nil, err
+	}
+	if err := e.t.pollResult(ctx, fmt.Sprintf("/email/to/document/%s", url.PathEscape(task.JobID)), &out, to); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

@@ -11,7 +11,8 @@ import (
 	"time"
 )
 
-const maxPollRetries = 120
+// The backend waits 10 seconds per GET request, so this is up to one hour.
+const maxPollRetries = 360
 
 // transport mirrors maradocs-sdk-ts FetchWrapper (JWT bearer, JSON, timeouts, pollResult).
 type transport struct {

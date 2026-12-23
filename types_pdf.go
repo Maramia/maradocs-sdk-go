@@ -71,12 +71,24 @@ type PdfRotateResponse struct {
 	PdfHandle PdfHandle `json:"pdf_handle"`
 }
 
+// PdfPageNormalization is a page size normalization target.
+type PdfPageNormalization string
+
+const (
+	// PdfPageNormalizationNone keeps the page sizes (default).
+	PdfPageNormalizationNone PdfPageNormalization = "none"
+	// PdfPageNormalizationA4 fits every page onto DIN A4 (portrait or landscape by aspect
+	// ratio): larger pages are scaled down, smaller pages are centered on a white A4 page.
+	PdfPageNormalizationA4 PdfPageNormalization = "a4"
+)
+
 // PdfOptimizeRequest optimizes a PDF.
 type PdfOptimizeRequest struct {
-	PdfHandle    PdfHandle    `json:"pdf_handle"`
-	ImageDpi     *int         `json:"image_dpi,omitempty"`
-	ImageQuality *int         `json:"image_quality,omitempty"`
-	ImageColor   *PdfImgColor `json:"image_color,omitempty"`
+	PdfHandle    PdfHandle             `json:"pdf_handle"`
+	ImageDpi     *int                  `json:"image_dpi,omitempty"`
+	ImageQuality *int                  `json:"image_quality,omitempty"`
+	ImageColor   *PdfImgColor          `json:"image_color,omitempty"`
+	PageSize     *PdfPageNormalization `json:"page_size,omitempty"`
 }
 
 // PdfOptimizeResponse is the optimized PDF handle.
@@ -99,6 +111,9 @@ type PdfToImgResponse struct {
 // PdfOrientationRequest detects per-page orientation.
 type PdfOrientationRequest struct {
 	PdfHandle PdfHandle `json:"pdf_handle"`
+	// RotateNonDocumentPages also uprights pages that are not documents (for example
+	// photos) from scene content, in 90° steps.
+	RotateNonDocumentPages *bool `json:"rotate_non_document_pages,omitempty"`
 }
 
 // PdfOrientationResponse contains per-page angles and rotated PDF.

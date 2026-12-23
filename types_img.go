@@ -6,10 +6,10 @@ type ImgValidateRequest struct {
 }
 
 type imgValidateInner struct {
-	ClassName string    `json:"class_name"`
+	ClassName string     `json:"class_name"`
 	ImgHandle *ImgHandle `json:"img_handle,omitempty"`
-	Error     string    `json:"error,omitempty"`
-	Virus     string    `json:"virus,omitempty"`
+	Error     string     `json:"error,omitempty"`
+	Virus     string     `json:"virus,omitempty"`
 }
 
 // ImgValidateResponse is the polled response for /img/validate.
@@ -35,15 +35,31 @@ func OkImg(v ImgValidateResponse) (ImgHandle, error) {
 	}
 }
 
-// ImgOrientationRequest detects orientation from text in the image.
+// ImgDocType selects how the orientation of an image is found.
+type ImgDocType string
+
+const (
+	// ImgDocTypeAuto detects whether the image is a document (default).
+	ImgDocTypeAuto ImgDocType = "auto"
+	// ImgDocTypeDocument uses text-based orientation only.
+	ImgDocTypeDocument ImgDocType = "document"
+	// ImgDocTypeNonDocument uses scene orientation only.
+	ImgDocTypeNonDocument ImgDocType = "non_document"
+)
+
+// ImgOrientationRequest returns an image upright, in 90° steps.
 type ImgOrientationRequest struct {
 	ImgHandle ImgHandle `json:"img_handle"`
+	// DocType skips the detection of ImgDocTypeAuto when the kind of image is known.
+	DocType *ImgDocType `json:"doc_type,omitempty"`
 }
 
-// ImgOrientationResponse contains the rotated image and detected angle.
+// ImgOrientationResponse contains the upright image and the applied correction.
 type ImgOrientationResponse struct {
 	RotatedImgHandle ImgHandle `json:"rotated_img_handle"`
-	Orientation      int       `json:"orientation"`
+	// Orientation is the applied correction: 90 means the image was rotated 270°
+	// counter-clockwise. It is 0 when the image is unchanged.
+	Orientation int `json:"orientation"`
 }
 
 // ImgRotateRequest rotates an image.
@@ -112,12 +128,12 @@ const (
 
 // ImgToPdfOptions controls image-to-PDF conversion (subset of TS ImgToPdfOptionsBaseSchema).
 type ImgToPdfOptions struct {
-	ImgQuality        *int         `json:"img_quality,omitempty"`
-	ImgColor          *PdfImgColor `json:"img_color,omitempty"`
-	MaxSize           *PdfPageSize `json:"max_size,omitempty"`
-	MaxDpi            *int         `json:"max_dpi,omitempty"`
-	MinDpi            *int         `json:"min_dpi,omitempty"`
-	EmbedInBlankPage  *struct {
+	ImgQuality       *int         `json:"img_quality,omitempty"`
+	ImgColor         *PdfImgColor `json:"img_color,omitempty"`
+	MaxSize          *PdfPageSize `json:"max_size,omitempty"`
+	MaxDpi           *int         `json:"max_dpi,omitempty"`
+	MinDpi           *int         `json:"min_dpi,omitempty"`
+	EmbedInBlankPage *struct {
 		Size     PdfPageSize `json:"size"`
 		Position string      `json:"position"`
 	} `json:"embed_in_blank_page,omitempty"`
@@ -142,7 +158,7 @@ type ImgFindDocumentsRequest struct {
 // ImgFindDocumentsQuadrilateral is one detected document region.
 type ImgFindDocumentsQuadrilateral struct {
 	Quadrilateral Quadrilateral `json:"quadrilateral"`
-	Confidence      float64       `json:"confidence"`
+	Confidence    float64       `json:"confidence"`
 }
 
 // ImgFindDocumentsResponse lists detected documents.

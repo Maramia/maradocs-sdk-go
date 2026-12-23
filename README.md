@@ -7,7 +7,7 @@ This is the official Go client for the [MaraDocs API](https://api.maradocs.io). 
 ## Installation
 
 ```bash
-go get github.com/maramia/maradocs-sdk-go@v0.2.0
+go get github.com/maramia/maradocs-sdk-go@v0.3.0
 ```
 
 Requires Go 1.22+.
@@ -100,6 +100,7 @@ HTTP status semantics match the API:
 - **402** — insufficient credits
 - **422** — validation errors
 - **500** — internal errors
+- **503** — `TASK_FAILED` (code 1): the task failed for a reason that is not yours; its credits are refunded and a retry may succeed
 
 Structured API errors decode into `*maradocs.APIException` (use `errors.As`):
 
@@ -187,6 +188,42 @@ Validation endpoints return discriminated responses. Helpers `OkPdf`, `OkImg`, `
 | `ToHtml` | Render validated email to HTML |
 | `ToPdf` | Render validated email to PDF |
 
+An attached email (`.eml` or `.msg`) is one attachment with its own email handle and attachments, up to depth 3. Use `CollectPdfHandles`, `CollectImgHandles`, `CollectEmailHandles` and `CollectUnvalidatedFileHandles` to collect the files of the whole tree.
+
+### Structured documents (experimental)
+
+May change in any release. Converts a source to a structured document (layout, reading order, tables; OCR for images and scans) and exports it.
+
+| Method | Description |
+|--------|-------------|
+| `Pdf.ToDocument` | Convert a PDF (up to 600 pages) |
+| `Img.ToDocument` | Convert an image |
+| `Email.ToDocument` | Convert an email; each PDF, image and attached email becomes its own document |
+| `Document.ToMarkdown` | Export as Markdown |
+| `Document.ToText` | Export as plain text |
+| `Document.ToDocling` | Export as Docling JSON (`DoclingDocument`) |
+
+```go
+doc, err := client.Pdf.ToDocument(ctx, maradocs.PdfToDocumentRequest{PdfHandle: pdfHandle}, nil)
+if err != nil {
+	return err
+}
+md, err := client.Document.ToMarkdown(ctx, maradocs.DocumentToMarkdownRequest{
+	DocumentHandle: doc.DocumentHandle,
+}, nil)
+if err != nil {
+	return err
+}
+markdown, err := client.Data.DownloadMarkdown(ctx, maradocs.DataDownloadMarkdownRequest{
+	MarkdownHandle: md.MarkdownHandle,
+}, nil)
+```
+
+- `Options: &maradocs.DocumentConversionOptions{Ocr: ...}` (`DocumentOcrAuto`, `DocumentOcrForce`, `DocumentOcrOff`) controls OCR. `auto` (default) uses the text layer and OCRs images and scanned pages.
+- Conversions of more than 20 pages run one at a time and can wait for others to finish: allow for well over 15 minutes.
+- **Orientation:** pages must be upright. Text on sideways or upside-down pages is recognized, but its reading order can be wrong, without a warning. If the orientation is unknown, call `Pdf.Orientation` or `Img.Orientation` first and convert the `RotatedPdfHandle` or `RotatedImgHandle` it returns. For emails, set `Attachments` to false and convert the attachments separately.
+- **Hidden text:** a document can contain text that is not visible in the source (white, tiny or clipped text in a PDF). Treat it as untrusted input, especially when you pass it to an LLM: hidden text can carry prompt injections.
+
 ### Video (`client.Video`)
 
 | Method | Description |
@@ -214,6 +251,7 @@ Use `OkAudio` to obtain an `AudioHandle` on success.
 | `CreateDownloadPdf` / `Jpeg` / `Png` / `Odt` / `Unvalidated` | Mint a **proxy-only** download capability (`ProxyURL`) |
 | `DownloadPdf` / `DownloadJpeg` / `DownloadPng` / `DownloadOdt` | Download by handle via first-party SSE-C (optional progress) |
 | `DownloadMp4` / `DownloadMp3` / `DownloadWav` / `DownloadFlac` | Transcode and download media (async + poll) |
+| `DownloadMarkdown` / `DownloadText` / `DownloadDocling` | Download an export of a structured document (experimental) |
 | `DownloadUnvalidated` | Download unvalidated file (e.g. email body) |
 
 `Create*` methods are for unauthenticated third parties — they always mint `ProxyURL` and never expose SSE-C fields. `Upload` / `Download*` are first-party only:

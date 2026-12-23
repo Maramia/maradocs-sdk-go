@@ -183,3 +183,45 @@ type DataDownloadFlacResponse struct {
 	Headers  map[string]string `json:"headers"`
 	ProxyURL *string           `json:"proxy_url,omitempty"`
 }
+
+// DataDownloadDoclingRequest requests a Docling JSON download URL.
+type DataDownloadDoclingRequest struct {
+	DoclingHandle DoclingHandle `json:"docling_handle"`
+	ExpiresIn     *int          `json:"expires_in,omitempty"`
+	UseProxy      *bool         `json:"use_proxy,omitempty"`
+}
+
+// DataDownloadDoclingResponse contains presigned GET URL and headers.
+type DataDownloadDoclingResponse struct {
+	URL      string            `json:"url"`
+	Headers  map[string]string `json:"headers"`
+	ProxyURL *string           `json:"proxy_url,omitempty"`
+}
+
+// DataDownloadMarkdownRequest requests a Markdown download URL.
+type DataDownloadMarkdownRequest struct {
+	MarkdownHandle MarkdownHandle `json:"markdown_handle"`
+	ExpiresIn      *int           `json:"expires_in,omitempty"`
+	UseProxy       *bool          `json:"use_proxy,omitempty"`
+}
+
+// DataDownloadMarkdownResponse contains presigned GET URL and headers.
+type DataDownloadMarkdownResponse struct {
+	URL      string            `json:"url"`
+	Headers  map[string]string `json:"headers"`
+	ProxyURL *string           `json:"proxy_url,omitempty"`
+}
+
+// DataDownloadTextRequest requests a plain text download URL.
+type DataDownloadTextRequest struct {
+	TextHandle TextHandle `json:"text_handle"`
+	ExpiresIn  *int       `json:"expires_in,omitempty"`
+	UseProxy   *bool      `json:"use_proxy,omitempty"`
+}
+
+// DataDownloadTextResponse contains presigned GET URL and headers.
+type DataDownloadTextResponse struct {
+	URL      string            `json:"url"`
+	Headers  map[string]string `json:"headers"`
+	ProxyURL *string           `json:"proxy_url,omitempty"`
+}

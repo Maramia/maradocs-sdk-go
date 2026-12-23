@@ -325,3 +325,75 @@ func (d *DataEp) DownloadFlac(ctx context.Context, req DataDownloadFlacRequest, 
 	}
 	return d.downloadGET(ctx, meta.URL, meta.Headers, onProgress)
 }
+
+// CreateDownloadDocling mints a proxy-only Docling JSON download capability URL.
+//
+// Experimental: may change in any release.
+func (d *DataEp) CreateDownloadDocling(ctx context.Context, req DataDownloadDoclingRequest) (*CreateDownloadProxyResult, error) {
+	req.UseProxy = boolPtr(true)
+	var meta DataDownloadDoclingResponse
+	if err := d.t.postJSON(ctx, "/data/download/docling", req, &meta, nil); err != nil {
+		return nil, err
+	}
+	return d.createDownloadFromMeta(meta.ProxyURL)
+}
+
+// DownloadDocling returns the raw bytes of an export from Document.ToDocling (first-party SSE-C).
+//
+// Experimental: may change in any release.
+func (d *DataEp) DownloadDocling(ctx context.Context, req DataDownloadDoclingRequest, onProgress func(float64)) ([]byte, error) {
+	req.UseProxy = nil
+	var meta DataDownloadDoclingResponse
+	if err := d.t.postJSON(ctx, "/data/download/docling", req, &meta, nil); err != nil {
+		return nil, err
+	}
+	return d.downloadGET(ctx, meta.URL, meta.Headers, onProgress)
+}
+
+// CreateDownloadMarkdown mints a proxy-only Markdown download capability URL.
+//
+// Experimental: may change in any release.
+func (d *DataEp) CreateDownloadMarkdown(ctx context.Context, req DataDownloadMarkdownRequest) (*CreateDownloadProxyResult, error) {
+	req.UseProxy = boolPtr(true)
+	var meta DataDownloadMarkdownResponse
+	if err := d.t.postJSON(ctx, "/data/download/markdown", req, &meta, nil); err != nil {
+		return nil, err
+	}
+	return d.createDownloadFromMeta(meta.ProxyURL)
+}
+
+// DownloadMarkdown returns the raw bytes of an export from Document.ToMarkdown (first-party SSE-C).
+//
+// Experimental: may change in any release.
+func (d *DataEp) DownloadMarkdown(ctx context.Context, req DataDownloadMarkdownRequest, onProgress func(float64)) ([]byte, error) {
+	req.UseProxy = nil
+	var meta DataDownloadMarkdownResponse
+	if err := d.t.postJSON(ctx, "/data/download/markdown", req, &meta, nil); err != nil {
+		return nil, err
+	}
+	return d.downloadGET(ctx, meta.URL, meta.Headers, onProgress)
+}
+
+// CreateDownloadText mints a proxy-only plain text download capability URL.
+//
+// Experimental: may change in any release.
+func (d *DataEp) CreateDownloadText(ctx context.Context, req DataDownloadTextRequest) (*CreateDownloadProxyResult, error) {
+	req.UseProxy = boolPtr(true)
+	var meta DataDownloadTextResponse
+	if err := d.t.postJSON(ctx, "/data/download/text", req, &meta, nil); err != nil {
+		return nil, err
+	}
+	return d.createDownloadFromMeta(meta.ProxyURL)
+}
+
+// DownloadText returns the raw bytes of an export from Document.ToText (first-party SSE-C).
+//
+// Experimental: may change in any release.
+func (d *DataEp) DownloadText(ctx context.Context, req DataDownloadTextRequest, onProgress func(float64)) ([]byte, error) {
+	req.UseProxy = nil
+	var meta DataDownloadTextResponse
+	if err := d.t.postJSON(ctx, "/data/download/text", req, &meta, nil); err != nil {
+		return nil, err
+	}
+	return d.downloadGET(ctx, meta.URL, meta.Headers, onProgress)
+}

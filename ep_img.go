@@ -52,7 +52,8 @@ func (e *ImgEp) FindDocuments(ctx context.Context, req ImgFindDocumentsRequest, 
 	return &out, nil
 }
 
-// Orientation detects orientation from depicted text.
+// Orientation returns the image upright, in 90° steps. Documents are corrected from their text,
+// other photos from scene content. DocType skips the detection of which one applies.
 func (e *ImgEp) Orientation(ctx context.Context, req ImgOrientationRequest, opts *RequestOptions) (*ImgOrientationResponse, error) {
 	var out ImgOrientationResponse
 	if err := e.postPoll(ctx, "/img/orientation", req, "/img/orientation/%s", &out, opts); err != nil {
@@ -119,6 +120,20 @@ func (e *ImgEp) ToPdf(ctx context.Context, req ImgToPdfRequest, opts *RequestOpt
 func (e *ImgEp) OcrToPdf(ctx context.Context, req ImgOcrToPdfRequest, opts *RequestOptions) (*ImgOcrToPdfResponse, error) {
 	var out ImgOcrToPdfResponse
 	if err := e.postPoll(ctx, "/img/ocr/to/pdf", req, "/img/ocr/to/pdf/%s", &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ToDocument converts an image to a structured document (OCR, layout, tables).
+// Export it with Document.ToMarkdown, ToText or ToDocling.
+// The image must be upright, otherwise the reading order can be wrong, without a warning. If the
+// orientation is unknown, call Img.Orientation first and convert the RotatedImgHandle it returns.
+//
+// Experimental: may change in any release.
+func (e *ImgEp) ToDocument(ctx context.Context, req ImgToDocumentRequest, opts *RequestOptions) (*ImgToDocumentResponse, error) {
+	var out ImgToDocumentResponse
+	if err := e.postPoll(ctx, "/img/to/document", req, "/img/to/document/%s", &out, opts); err != nil {
 		return nil, err
 	}
 	return &out, nil

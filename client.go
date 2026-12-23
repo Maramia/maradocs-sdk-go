@@ -24,7 +24,9 @@ type MaraDocsClient struct {
 	Audio       *AudioEp
 	Html        *HtmlEp
 	Email       *EmailEp
-	Flow        *Flow
+	// Document exports structured documents (experimental).
+	Document *DocumentEp
+	Flow     *Flow
 }
 
 // NewMaraDocsClient constructs a client for a workspace secret.
@@ -51,6 +53,7 @@ func NewMaraDocsClient(opt MaraDocsClientOptions) (*MaraDocsClient, error) {
 		Audio:       newAudioEp(t),
 		Html:        newHtmlEp(t),
 		Email:       newEmailEp(t),
+		Document:    newDocumentEp(t),
 		Flow:        newFlow(data, img, pdf),
 	}, nil
 }
